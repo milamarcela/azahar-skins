@@ -2,6 +2,12 @@
 <resources>
     <string name="emulation_background_image">Background image</string>
     <string name="emulation_background_image_description">Choose a static image for unused space around the screens. Applies to all applications. Images are stretched to each display. Stereoscopic modes use the background color.</string>
+    <string name="emulation_skin">Console skin (Delta / Manic)</string>
+    <string name="emulation_skin_description">Import a .deltaskin or .manicskin file. Moves the screens and replaces the on-screen buttons. Restart the game after changing it.</string>
+    <string name="emulation_skin_choose">Choose skin file</string>
+    <string name="emulation_skin_remove">Remove skin</string>
+    <string name="emulation_skin_imported">Skin imported. Restart the game to apply it.</string>
+    <string name="emulation_skin_error">Could not import that skin file.</string>
     <string name="emulation_background_choose">Choose image</string>
     <string name="emulation_background_remove">Remove image</string>
     <string name="emulation_background_imported">Background image imported</string>

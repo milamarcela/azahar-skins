@@ -1239,6 +1239,14 @@ class SettingsFragmentPresenter(
                         runnable = { fragmentView.showBackgroundImageDialog() }
                     )
                 )
+                add(
+                    RunnableSetting(
+                        R.string.emulation_skin,
+                        R.string.emulation_skin_description,
+                        true,
+                        runnable = { fragmentView.showSkinDialog() }
+                    )
+                )
             }
             add(
                 SingleChoiceSetting(

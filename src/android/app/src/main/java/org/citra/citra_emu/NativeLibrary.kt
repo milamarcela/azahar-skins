@@ -54,6 +54,7 @@ object NativeLibrary {
         rectangles: IntArray?
     ) {
         EmulationBackgroundLayouts.update(secondary, width, height, rectangles)
+        org.citra.citra_emu.display.skin.SkinLayoutApplier.onNativeLayout(secondary, width, height)
     }
 
     /**

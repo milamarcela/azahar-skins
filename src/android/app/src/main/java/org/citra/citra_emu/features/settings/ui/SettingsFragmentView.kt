@@ -50,4 +50,6 @@ interface SettingsFragmentView {
     fun onSettingChanged()
 
     fun showBackgroundImageDialog()
+
+    fun showSkinDialog()
 }

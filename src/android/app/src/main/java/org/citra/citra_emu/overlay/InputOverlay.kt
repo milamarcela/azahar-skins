@@ -84,11 +84,37 @@ class InputOverlay(context: Context?, attrs: AttributeSet?) :
         }
     }
 
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        super.onSizeChanged(w, h, oldw, oldh)
+        if (w > 0 && h > 0) refreshControls()
+    }
+
     override fun draw(canvas: Canvas) {
         super.draw(canvas)
+        drawSkinBackground(canvas)
         overlayButtons.forEach { it.draw(canvas) }
         overlayDpads.forEach { it.draw(canvas) }
         overlayJoysticks.forEach { it.draw(canvas) }
+    }
+
+    /**
+     * This view is a SurfaceView: it punches a hole through the window, which erases anything
+     * drawn by views underneath it once the game starts. So the skin background has to be drawn
+     * here, over the hole, with the two game screens cut out of it.
+     */
+    private fun drawSkinBackground(canvas: Canvas) {
+        val skin = org.citra.citra_emu.display.skin.SkinStore.get(CitraApplication.appContext).skin.value
+            ?: return
+        if (width <= 0 || height <= 0) return
+        val layout = (if (height > width) skin.portrait else skin.landscape) ?: return
+        val geometry = org.citra.citra_emu.display.skin.SkinGeometry(layout, width, height)
+        val image = org.citra.citra_emu.display.skin.SkinStore.get(CitraApplication.appContext)
+            .render(layout.background, geometry.canvasWidth, geometry.canvasHeight) ?: return
+        val saved = canvas.save()
+        layout.screens.forEach { canvas.clipOutRect(geometry.rect(it.output)) }
+        canvas.drawColor(android.graphics.Color.BLACK)
+        canvas.drawBitmap(image, geometry.offsetX, geometry.offsetY, null)
+        canvas.restoreToCount(saved)
     }
 
     private fun swapScreen() {
@@ -655,7 +681,19 @@ class InputOverlay(context: Context?, attrs: AttributeSet?) :
 
         // Add all the enabled overlay items back to the HashSet.
         if (EmulationMenuSettings.showOverlay) {
-            addOverlayControls(orientation)
+            val skin = org.citra.citra_emu.display.skin.SkinStore.get(CitraApplication.appContext).skin.value
+            val skinControls = if (skin != null) {
+                SkinOverlayBuilder.build(resources, skin, orientation == "-Portrait", width, height)
+            } else {
+                null
+            }
+            if (skinControls != null) {
+                overlayButtons.addAll(skinControls.buttons)
+                overlayDpads.addAll(skinControls.dpads)
+                overlayJoysticks.addAll(skinControls.joysticks)
+            } else {
+                addOverlayControls(orientation)
+            }
         }
         invalidate()
     }

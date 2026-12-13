@@ -7,6 +7,7 @@ package org.citra.citra_emu.display
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Rect
 import android.util.AttributeSet
@@ -15,6 +16,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import org.citra.citra_emu.display.skin.DeltaSkin
+import org.citra.citra_emu.display.skin.SkinGeometry
+import org.citra.citra_emu.display.skin.SkinStore
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
@@ -27,6 +31,7 @@ class EmulationBackgroundView @JvmOverloads constructor(
     private var observation: CoroutineScope? = null
     private var bitmap: Bitmap? = null
     private var layout: EmulationBackgroundLayout? = null
+    private var skin: DeltaSkin? = null
     private val paint = Paint(Paint.FILTER_BITMAP_FLAG)
 
     init {
@@ -40,16 +45,19 @@ class EmulationBackgroundView @JvmOverloads constructor(
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
         observation = scope
         val store = EmulationBackgroundStore.get(context)
+        val skinStore = SkinStore.get(context)
         scope.launch { store.load() }
         scope.launch {
-            combine(store.image, EmulationBackgroundLayouts.forDisplay(secondaryDisplay)) {
-                    image,
-                    regions
-                ->
-                image to regions
-            }.collect { (image, regions) ->
+            combine(
+                store.image,
+                EmulationBackgroundLayouts.forDisplay(secondaryDisplay),
+                skinStore.skin
+            ) { image, regions, activeSkin ->
+                Triple(image, regions, activeSkin)
+            }.collect { (image, regions, activeSkin) ->
                 bitmap = image
                 layout = regions
+                skin = activeSkin
                 invalidate()
             }
         }
@@ -60,12 +68,37 @@ class EmulationBackgroundView @JvmOverloads constructor(
         observation = null
         bitmap = null
         layout = null
+        skin = null
         super.onDetachedFromWindow()
     }
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
-        EmulationBackgroundPainter.draw(canvas, bitmap, layout, width, height, paint)
+        val activeSkin = skin
+        if (activeSkin != null && !secondaryDisplay) {
+            drawSkin(canvas, activeSkin)
+        } else {
+            EmulationBackgroundPainter.draw(canvas, bitmap, layout, width, height, paint)
+        }
+    }
+
+    private fun drawSkin(canvas: Canvas, activeSkin: DeltaSkin) {
+        if (width <= 0 || height <= 0) return
+        val skinLayout = (if (height > width) activeSkin.portrait else activeSkin.landscape) ?: return
+        val geometry = SkinGeometry(skinLayout, width, height)
+        val image = SkinStore.get(context)
+            .render(skinLayout.background, geometry.canvasWidth, geometry.canvasHeight)
+        if (image == null) {
+            android.util.Log.e("SkinBackground", "No background image for ${skinLayout.background}")
+            return
+        }
+        val saved = canvas.save()
+        // Cut the game screens out using the skin's own rectangles, so the result never depends
+        // on the timing of native layout callbacks.
+        skinLayout.screens.forEach { canvas.clipOutRect(geometry.rect(it.output)) }
+        canvas.drawColor(Color.BLACK)
+        canvas.drawBitmap(image, geometry.offsetX, geometry.offsetY, paint)
+        canvas.restoreToCount(saved)
     }
 }
 

@@ -25,6 +25,7 @@ import kotlinx.coroutines.launch
 import org.citra.citra_emu.R
 import org.citra.citra_emu.databinding.FragmentSettingsBinding
 import org.citra.citra_emu.display.EmulationBackgroundStore
+import org.citra.citra_emu.display.skin.SkinStore
 import org.citra.citra_emu.features.settings.model.SettingsViewModel
 import org.citra.citra_emu.features.settings.model.view.SettingsItem
 
@@ -82,6 +83,22 @@ class SettingsFragment :
                             ).show()
                         }
                     }
+                }
+            }
+        }
+
+    private val skinPicker =
+        registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            if (uri != null) {
+                val context = requireContext().applicationContext
+                lifecycleScope.launch {
+                    val message = try {
+                        SkinStore.get(context).importSkin(uri)
+                        R.string.emulation_skin_imported
+                    } catch (_: Exception) {
+                        R.string.emulation_skin_error
+                    }
+                    Toast.makeText(context, message, Toast.LENGTH_LONG).show()
                 }
             }
         }
@@ -150,6 +167,33 @@ class SettingsFragment :
 
     override fun onSettingChanged() {
         activityView!!.onSettingChanged()
+    }
+
+    override fun showSkinDialog() {
+        val store = SkinStore.get(requireContext())
+        val items = if (store.hasSkin()) {
+            arrayOf(getString(R.string.emulation_skin_choose), getString(R.string.emulation_skin_remove))
+        } else {
+            arrayOf(getString(R.string.emulation_skin_choose))
+        }
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.emulation_skin)
+            .setItems(items) { _, which ->
+                if (which == 0) {
+                    skinPicker.launch(arrayOf("*/*"))
+                } else {
+                    val context = requireContext().applicationContext
+                    lifecycleScope.launch {
+                        try {
+                            store.remove()
+                        } catch (_: IOException) {
+                            Toast.makeText(context, R.string.emulation_skin_error, Toast.LENGTH_LONG).show()
+                        }
+                    }
+                }
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
     }
 
     override fun showBackgroundImageDialog() {

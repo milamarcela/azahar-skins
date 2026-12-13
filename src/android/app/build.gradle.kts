@@ -28,7 +28,7 @@ val downloadedJniLibsPath = "${layout.buildDirectory.get().asFile.path}/download
 android {
     namespace = "org.citra.citra_emu"
 
-    compileSdkVersion = "android-37"
+    compileSdkVersion = "android-37.0"
     ndkVersion = "27.3.13750724"
 
     compileOptions {
@@ -65,7 +65,7 @@ android {
         // the Play Store listing, which was originally set up for Lime3DS, to still be used.
         applicationId = "org.azahar_emu.azahar"
         minSdk = 29
-        targetSdk = 37
+        targetSdk = 35
         versionCode = autoVersion
         versionName = getGitVersion()
 
