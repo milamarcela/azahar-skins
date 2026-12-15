@@ -7,6 +7,11 @@
     <string name="emulation_skin_choose">Choose skin file</string>
     <string name="emulation_skin_remove">Remove skin</string>
     <string name="emulation_skin_imported">Skin imported. Restart the game to apply it.</string>
+    <string name="emulation_mod_install">Instalar mod o trucos (zip / txt)</string>
+    <string name="emulation_mod_install_description">Elige un .zip de mod (carpeta con el ID del juego) o un archivo de trucos llamado ID.txt. Se copia a la carpeta de Azahar. Reinicia el juego despues.</string>
+    <string name="emulation_mod_install_ok">Mod instalado (%1$d archivos). Reinicia el juego.</string>
+    <string name="emulation_mod_install_cheat_ok">Trucos instalados. Abre el menu Trucos del juego.</string>
+    <string name="emulation_mod_install_error">No se pudo instalar: %1$s</string>
     <string name="emulation_skin_error">Could not import that skin file.</string>
     <string name="emulation_background_choose">Choose image</string>
     <string name="emulation_background_remove">Remove image</string>

@@ -376,7 +376,9 @@ class DocumentsTree {
         val kotlinDirectoryAccessWhitelist = arrayOf(
             "/config/",
             "/log/",
-            "/gpu_drivers/"
+            "/gpu_drivers/",
+            "/load/mods",
+            "/cheats"
         )
     }
 }

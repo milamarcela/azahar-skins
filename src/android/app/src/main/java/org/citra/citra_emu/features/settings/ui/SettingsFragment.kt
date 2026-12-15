@@ -26,6 +26,9 @@ import org.citra.citra_emu.R
 import org.citra.citra_emu.databinding.FragmentSettingsBinding
 import org.citra.citra_emu.display.EmulationBackgroundStore
 import org.citra.citra_emu.display.skin.SkinStore
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.citra.citra_emu.utils.ModInstaller
 import org.citra.citra_emu.features.settings.model.SettingsViewModel
 import org.citra.citra_emu.features.settings.model.view.SettingsItem
 
@@ -102,6 +105,30 @@ class SettingsFragment :
                 }
             }
         }
+
+    private val modPicker =
+        registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            if (uri != null) {
+                val context = requireContext().applicationContext
+                lifecycleScope.launch {
+                    val message = try {
+                        val result = withContext(Dispatchers.IO) { ModInstaller.install(context, uri) }
+                        if (result.isCheat) {
+                            context.getString(R.string.emulation_mod_install_cheat_ok)
+                        } else {
+                            context.getString(R.string.emulation_mod_install_ok, result.files)
+                        }
+                    } catch (e: Exception) {
+                        context.getString(R.string.emulation_mod_install_error, e.message ?: "")
+                    }
+                    Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+
+    override fun showModInstallDialog() {
+        modPicker.launch(arrayOf("*/*"))
+    }
 
     override fun onAttach(context: Context) {
         super.onAttach(context)

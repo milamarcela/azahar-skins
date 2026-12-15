@@ -150,13 +150,50 @@ internal class SkinStore private constructor(context: Context) {
             PdfRenderer(descriptor).use { renderer ->
                 if (renderer.pageCount < 1) return null
                 renderer.openPage(0).use { page ->
-                    val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-                    bitmap.eraseColor(Color.TRANSPARENT)
-                    page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
-                    return bitmap
+                    // Rendering straight onto a transparent bitmap breaks soft masks (shadows,
+                    // glows) and leaves white boxes. Render on opaque white and opaque black and
+                    // recover the real alpha from the difference between both renders.
+                    val onWhite = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+                    onWhite.eraseColor(Color.WHITE)
+                    page.render(onWhite, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                    if (width.toLong() * height > 4_000_000L) return onWhite // big backgrounds are opaque
+                    val onBlack = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+                    onBlack.eraseColor(Color.BLACK)
+                    page.render(onBlack, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                    return mergeAlpha(onWhite, onBlack)
                 }
             }
         }
+    }
+
+    private fun mergeAlpha(onWhite: Bitmap, onBlack: Bitmap): Bitmap {
+        val w = onWhite.width
+        val h = onWhite.height
+        val white = IntArray(w * h)
+        val black = IntArray(w * h)
+        onWhite.getPixels(white, 0, w, 0, 0, w, h)
+        onBlack.getPixels(black, 0, w, 0, 0, w, h)
+        onWhite.recycle()
+        onBlack.recycle()
+        for (i in white.indices) {
+            val cw = white[i]
+            val cb = black[i]
+            val dr = ((cw shr 16) and 0xFF) - ((cb shr 16) and 0xFF)
+            val dg = ((cw shr 8) and 0xFF) - ((cb shr 8) and 0xFF)
+            val db = (cw and 0xFF) - (cb and 0xFF)
+            val alpha = (255 - (dr + dg + db) / 3).coerceIn(0, 255)
+            if (alpha == 0) {
+                white[i] = 0
+            } else {
+                val r = (((cb shr 16) and 0xFF) * 255 / alpha).coerceAtMost(255)
+                val g = (((cb shr 8) and 0xFF) * 255 / alpha).coerceAtMost(255)
+                val b = ((cb and 0xFF) * 255 / alpha).coerceAtMost(255)
+                white[i] = (alpha shl 24) or (r shl 16) or (g shl 8) or b
+            }
+        }
+        val result = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        result.setPixels(white, 0, w, 0, 0, w, h)
+        return result
     }
 
     companion object {

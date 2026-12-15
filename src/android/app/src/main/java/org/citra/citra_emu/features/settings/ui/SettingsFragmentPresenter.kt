@@ -1247,6 +1247,14 @@ class SettingsFragmentPresenter(
                         runnable = { fragmentView.showSkinDialog() }
                     )
                 )
+                add(
+                    RunnableSetting(
+                        R.string.emulation_mod_install,
+                        R.string.emulation_mod_install_description,
+                        true,
+                        runnable = { fragmentView.showModInstallDialog() }
+                    )
+                )
             }
             add(
                 SingleChoiceSetting(

@@ -51,5 +51,7 @@ interface SettingsFragmentView {
 
     fun showBackgroundImageDialog()
 
+    fun showModInstallDialog()
+
     fun showSkinDialog()
 }
